@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Preferencias de medición · VConce</title>
-<link rel="icon" href="shared/vconce-fisica.png">
+<link rel="icon" href="https://simulaciones.vconce.com/shared/vconce-fisica.png">
 <style>
   body { margin: 0; background: #f0f5f7; color: #142b3d; font: 1rem/1.55 system-ui, sans-serif; }
   main { box-sizing: border-box; max-width: 36rem; margin: 6vh auto; padding: 1.5rem; }
@@ -17,18 +17,40 @@
 </head>
 <body>
 <main>
-  <header><img src="shared/vconce-fisica.png" alt="VConce" width="36" height="36"><h1>Preferencias de medición</h1></header>
-  <p>Puedes excluir las visitas de este navegador de las estadísticas de uso de las simulaciones de VConce. Activa la preferencia también en los demás navegadores que utilices.</p>
+  <header><img src="https://simulaciones.vconce.com/shared/vconce-fisica.png" alt="VConce" width="36" height="36"><h1>Preferencias de medición</h1></header>
+  <p>Puedes excluir las visitas de este navegador de las estadísticas de uso de VConce. Activa la preferencia también en los demás navegadores que utilices.</p>
   <p><button type="button" id="preference">Excluir mis visitas</button></p>
   <p role="status" id="status"></p>
-  <a href="https://www.vconce.com/simulaciones">Volver a Simulaciones</a>
+  <section id="otros-dominios" hidden>
+    <p>Estas herramientas están alojadas en otro dominio. Abre cada enlace para activar allí la misma preferencia.</p>
+    <ul>
+      <li><a href="https://semaforo-vconce.vconces.chatgpt.site/preferencias-medicion.html">VikSemáforo</a></li>
+      <li><a href="https://temporizador-vconce.vconces.chatgpt.site/preferencias-medicion.html">Temporizador</a></li>
+      <li><a href="https://formato-actas-vconce.vconces.chatgpt.site/preferencias-medicion.html">Formato Actas</a></li>
+    </ul>
+  </section>
+  <a id="volver" href="https://www.vconce.com/">Volver a VConce</a>
 </main>
 <script>
   const cookieName = 'vconce_sin_estadisticas';
+  const sharedDomain = location.hostname.endsWith('.vconce.com');
+  document.querySelector('#otros-dominios').hidden = !sharedDomain;
+  if (!sharedDomain) {
+    const back = document.querySelector('#volver');
+    back.href = '/';
+    back.textContent = 'Volver a la herramienta';
+  }
   const button = document.querySelector('#preference');
   const status = document.querySelector('#status');
 
   function excluded() {
+    if (!sharedDomain) {
+      try {
+        return localStorage.getItem('umami.disabled') === '1';
+      } catch {
+        return false;
+      }
+    }
     return document.cookie.split(/;\s*/).includes(cookieName + '=1');
   }
 
@@ -42,7 +64,17 @@
   button.addEventListener('click', () => {
     const exclude = !excluded();
     const attributes = '; Domain=vconce.com; Path=/; Secure; SameSite=Lax';
-    document.cookie = cookieName + (exclude ? '=1; Max-Age=34560000' : '=; Max-Age=0') + attributes;
+    if (sharedDomain) {
+      document.cookie = cookieName + (exclude ? '=1; Max-Age=34560000' : '=; Max-Age=0') + attributes;
+    } else {
+      try {
+        if (exclude) localStorage.setItem('umami.disabled', '1');
+        else localStorage.removeItem('umami.disabled');
+      } catch {
+        status.textContent = 'El navegador no ha guardado la preferencia.';
+        return;
+      }
+    }
     update();
     if (excluded() !== exclude) status.textContent = 'El navegador no ha guardado la preferencia.';
   });
