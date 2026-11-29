@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Preferencias de medición · VConce</title>
+<link rel="icon" href="shared/vconce-fisica.png">
+<style>
+  body { margin: 0; background: #f0f5f7; color: #142b3d; font: 1rem/1.55 system-ui, sans-serif; }
+  main { box-sizing: border-box; max-width: 36rem; margin: 6vh auto; padding: 1.5rem; }
+  header { display: flex; align-items: center; gap: .85rem; }
+  h1 { font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.15; }
+  button { font: inherit; color: white; background: #134e62; border: 0; border-radius: .4rem; padding: .65rem 1rem; cursor: pointer; }
+  a { color: #134e62; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="shared/vconce-fisica.png" alt="VConce" width="36" height="36"><h1>Preferencias de medición</h1></header>
+  <p>Puedes excluir las visitas de este navegador de las estadísticas de uso de las simulaciones de VConce. Activa la preferencia también en los demás navegadores que utilices.</p>
+  <p><button type="button" id="preference">Excluir mis visitas</button></p>
+  <p role="status" id="status"></p>
+  <a href="https://www.vconce.com/simulaciones">Volver a Simulaciones</a>
+</main>
+<script>
+  const cookieName = 'vconce_sin_estadisticas';
+  const button = document.querySelector('#preference');
+  const status = document.querySelector('#status');
+
+  function excluded() {
+    return document.cookie.split(/;\s*/).includes(cookieName + '=1');
+  }
+
+  function update() {
+    button.textContent = excluded() ? 'Volver a contar mis visitas' : 'Excluir mis visitas';
+    status.textContent = excluded()
+      ? 'Las visitas de este navegador están excluidas.'
+      : 'Este navegador puede aparecer en las estadísticas.';
+  }
+
+  button.addEventListener('click', () => {
+    const exclude = !excluded();
+    const attributes = '; Domain=vconce.com; Path=/; Secure; SameSite=Lax';
+    document.cookie = cookieName + (exclude ? '=1; Max-Age=34560000' : '=; Max-Age=0') + attributes;
+    update();
+    if (excluded() !== exclude) status.textContent = 'El navegador no ha guardado la preferencia.';
+  });
+  update();
+</script>
+</body>
+</html>
