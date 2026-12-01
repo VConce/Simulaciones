@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Descubre cómo se forman los coeficientes de un polinomio a partir de sus raíces. Simulación visual de las fórmulas de Viète.">
+  <title>Raíces y coeficientes · VConce</title>
+  <link rel="icon" href="../../shared/vconce-fisica.png">
+  <link rel="stylesheet" href="../../shared/sugerencias.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+  <script defer src="../../shared/estadisticas.js" data-title="Raíces y coeficientes · VConce"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="https://www.vconce.com/simulaciones/mat_secundariabach" aria-label="VConce · Simulaciones de Matemáticas">
+        <img src="../../shared/vconce-fisica.png" alt="" width="34" height="34"><span>VConce</span>
+      </a>
+      <a class="vconce-suggestions" href="https://docs.google.com/forms/d/e/1FAIpQLSfc_37sXLS0Gs1n4gbuyYWUXV7bdKnVrztUn_QZqpYvwVcIVA/viewform?usp=pp_url&amp;entry.907903432=Ra%C3%ADces%20y%20coeficientes" target="_blank" rel="noopener" aria-label="Sugerencias (abre en otra pestaña)">
+        <img src="../../shared/sobre-sugerencias.webp" alt="">
+      </a>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Álgebra · Fórmulas de Viète</p>
+        <h1>Raíces y coeficientes</h1>
+      </div>
+      <p>Multiplica los factores y sigue las raíces que se agrupan para formar cada coeficiente.</p>
+    </div>
+    <section class="workbench" aria-label="Construcción del polinomio">
+      <div class="settings">
+        <label>Grado <select id="degree">
+          <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+          <option value="5">5</option><option value="6">6</option>
+        </select></label>
+        <label class="check"><input id="monic" type="checkbox" checked> Mónico (<span class="math">a<sub>n</sub> = 1</span>)</label>
+        <label class="leading-option" id="leading-option" hidden><span>Coef. principal <span class="math">a<sub>n</sub></span></span>
+          <input id="leading" type="text" inputmode="decimal" value="2" maxlength="7" aria-describedby="validation">
+        </label>
+      </div>
+      <p id="validation" class="validation" role="status" hidden></p>
+      <div class="workbench-body">
+        <section class="construction" aria-labelledby="construction-heading">
+          <div class="construction-heading"><h2 id="construction-heading">Construye un término</h2><p id="term-hint"></p></div>
+          <div id="factors" class="factors"></div>
+          <div class="transport">
+            <button type="button" class="primary" id="play">▶ Iniciar</button>
+            <button type="button" id="previous" aria-label="Paso anterior">Anterior</button>
+            <button type="button" id="next" aria-label="Paso siguiente">Siguiente</button>
+            <button type="button" id="reset">Reiniciar</button>
+            <label class="rate">Ritmo <select id="rate">
+              <option value="1.5">Lento</option><option value="1" selected>Normal</option><option value="0.5">Rápido</option>
+            </select></label>
+          </div>
+          <div class="stage">
+            <div class="stage-heading"><h3 id="stage-title">Productos que aportan</h3><span id="progress"></span></div>
+            <div id="active-product" class="active-product"></div>
+            <div id="products" class="products" aria-label="Productos acumulados"></div>
+            <p id="step-status" class="sr-only" aria-live="polite"></p>
+          </div>
+          <div id="symbolic-result" class="symbolic-result"></div>
+        </section>
+        <aside class="coefficients" aria-labelledby="coefficients-heading">
+          <h2 id="coefficients-heading">Coeficientes</h2>
+          <div id="coefficients" class="coefficient-list"></div>
+        </aside>
+      </div>
+    </section>
+    <section class="example" aria-labelledby="example-heading">
+      <div class="example-header">
+        <div><h2 id="example-heading">Ejemplo con números</h2><p>Cambia las raíces. El polinomio y los productos se actualizan al instante.</p></div>
+        <label>Ejemplo <select id="preset">
+          <option value="">Personalizado</option>
+          <option value="quadratic">Cuadrático · 2 y 5</option>
+          <option value="cubic" selected>Cúbico · 2, −1 y 3</option>
+          <option value="quintic">Grado 5 · no mónico</option>
+          <option value="repeated">Raíz doble y raíz cero</option>
+        </select></label>
+      </div>
+      <div id="roots" class="roots"></div>
+      <div id="polynomial" class="polynomial math"></div>
+      <div class="example-result"><strong id="numeric-label"></strong><p id="numeric" class="math"></p></div>
+      <div class="shortcuts">
+        <div><strong>Suma de las raíces</strong><p id="sum" class="math"></p></div>
+        <div><strong>Producto de las raíces</strong><p id="product" class="math"></p></div>
+      </div>
+    </section>
+    <section class="theory" aria-labelledby="theory-heading">
+      <h2 id="theory-heading">Por qué funciona</h2>
+      <div class="theory-grid">
+        <div>
+          <h3>Elige una pieza por factor</h3>
+          <p>En cada factor <span class="math">(x − r<sub>i</sub>)</span> eliges <span class="math">x</span> o <span class="math">−r<sub>i</sub></span>. Si eliges <span class="math">k</span> raíces, quedan <span class="math">n − k</span> letras <span class="math">x</span> y el producto aporta al coeficiente de <span class="math">x<sup>n−k</sup></span>. Suma todas las elecciones posibles para ese exponente.</p>
+          <math display="block">
+            <msub><mi>a</mi><mrow><mi>n</mi><mo>−</mo><mi>k</mi></mrow></msub>
+            <mo>=</mo><msub><mi>a</mi><mi>n</mi></msub>
+            <msup><mrow><mo>(</mo><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mi>k</mi></msup>
+            <munder><mo>∑</mo><mrow><msub><mi>i</mi><mn>1</mn></msub><mo>&lt;</mo><mo>⋯</mo><mo>&lt;</mo><msub><mi>i</mi><mi>k</mi></msub></mrow></munder>
+            <msub><mi>r</mi><msub><mi>i</mi><mn>1</mn></msub></msub><mo>⋯</mo><msub><mi>r</mi><msub><mi>i</mi><mi>k</mi></msub></msub>
+          </math>
+          <p>La fórmula vale para <span class="math">1 ≤ k ≤ n</span>. El signo depende de cuántos factores aportan un signo menos. Las raíces repetidas cuentan tantas veces como aparezcan.</p>
+        </div>
+        <div>
+          <h3>Los dos casos que más se usan</h3>
+          <p>Para el segundo coeficiente eliges una raíz cada vez. Para el término independiente eliges todas a la vez. Si el polinomio es mónico, dividir por <span class="math">a<sub>n</sub></span> equivale a dividir por 1.</p>
+          <math display="block">
+            <msub><mi>r</mi><mn>1</mn></msub><mo>+</mo><mo>⋯</mo><mo>+</mo><msub><mi>r</mi><mi>n</mi></msub>
+            <mo>=</mo><mo>−</mo><mfrac><msub><mi>a</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>a</mi><mi>n</mi></msub></mfrac>
+          </math>
+          <math display="block">
+            <msub><mi>r</mi><mn>1</mn></msub><mo>⋯</mo><msub><mi>r</mi><mi>n</mi></msub>
+            <mo>=</mo><msup><mrow><mo>(</mo><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mi>n</mi></msup>
+            <mfrac><msub><mi>a</mi><mn>0</mn></msub><msub><mi>a</mi><mi>n</mi></msub></mfrac>
+          </math>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
