@@ -17,12 +17,13 @@ const unit = 1000n;
 const scaled = n => BigInt(n) * unit;
 const options = { degree: 3, power: 2, roots: [2, -1, 3, 1, -2, 4].map(scaled), monic: true, leading: scaled(2) };
 let accumulated = 0;
-let selecting = false;
+let phase = 'ready';
 let playing = false;
 let timer;
 let deadline;
 let remainingDelay = null;
 let flights = [];
+const stageDelay = { ready: 660, highlight: 1000, transfer: 1130 };
 
 function parseDecimal(raw) {
   const value = raw.trim().replace('−', '-').replace(',', '.');
@@ -92,7 +93,8 @@ function renderCoefficients() {
 }
 
 function renderFactors(choice) {
-  parts.factors.classList.toggle('is-selecting', Boolean(choice));
+  parts.factors.classList.toggle('is-highlighting', phase === 'highlight');
+  parts.factors.classList.toggle('is-transferring', phase === 'transfer');
   const leadingFactor = options.monic ? '' : '<span class="factor scale">' + math('a_n') + '</span>';
   const open = math('(');
   const close = math(')');
@@ -125,24 +127,30 @@ function flightProduct(choice) {
   }).join('') + '</span>';
 }
 
-function flyPieces() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const origins = [...parts.factors.querySelectorAll('[data-origin]')];
-  const destinations = [...parts['active-product'].querySelectorAll('[data-destination]')];
-  const rate = Number(parts.rate.value);
-  const routes = origins.map((origin, index) => ({
-    origin, destination: destinations[index],
-    from: origin.getBoundingClientRect(), to: destinations[index].getBoundingClientRect()
-  }));
-  flights = routes.map(({ origin, destination, from, to }, index) => {
-    origin.classList.add('departed');
+const factorTiles = () => [...parts.factors.querySelectorAll('[data-origin]')];
+const stageTiles = () => [...parts['active-product'].querySelectorAll('[data-destination]')];
+const positionsOf = tiles => tiles.map(tile => tile.getBoundingClientRect());
+
+function moveTiles(start, targets, duration, stagger) {
+  const end = positionsOf(targets);
+  const speed = 1 / Number(parts.rate.value);
+  flights = targets.map((tile, index) => {
+    const from = start[index];
+    const to = end[index];
     const dx = from.left - to.left;
     const dy = from.top - to.top;
-    return destination.animate([
+    const flight = tile.animate([
       { transform: 'translate(' + dx + 'px, ' + dy + 'px)' },
       { transform: 'translate(0, 0)' }
-    ], { duration: 720 * rate, delay: index * 36 * rate, easing: 'cubic-bezier(.36,.03,.24,1)', fill: 'backwards' });
+    ], { duration, delay: index * stagger, easing: 'cubic-bezier(.36,.03,.24,1)', fill: 'backwards' });
+    flight.playbackRate = speed;
+    return flight;
   });
+}
+
+function stopFlights() {
+  for (const flight of flights) flight.cancel();
+  flights = [];
 }
 
 function renderSymbolic(choices) {
@@ -166,15 +174,16 @@ function renderSymbolic(choices) {
     + (mustGroup ? '\\bigl(' + sum + '\\bigr)' : (scale ? dot : '') + sum));
 }
 
-function renderStep(animate = false) {
-  for (const flight of flights) flight.cancel();
-  flights = [];
+function renderStep({ animate = false, returned } = {}) {
+  const motion = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const returnStart = motion && returned ? positionsOf(stageTiles()) : null;
+  stopFlights();
   const power = options.power;
   const count = weight(power);
   const choices = choicesFor(power);
-  const current = selecting ? choices[accumulated] : undefined;
+  const current = phase === 'ready' ? undefined : choices[accumulated];
   const complete = accumulated === choices.length;
-  renderFactors(current);
+  renderFactors(current ?? returned);
   const task = count === 0 ? 'toma solo las letras ' + math('x')
     : power === 0 ? 'toma todas las raíces'
       : 'toma ' + noun(count, 'raíz', 'raíces') + ' y elige ' + math('x') + ' en '
@@ -182,23 +191,29 @@ function renderStep(animate = false) {
   parts['term-hint'].innerHTML = 'Para ' + (power ? math(xPower(power)) : 'el término independiente')
     + ', ' + task + '.';
   parts.progress.textContent = accumulated + ' / ' + noun(choices.length, 'producto', 'productos');
-  const label = current ? 'Multiplica las piezas resaltadas' : complete ? 'Ya están todos los productos' : accumulated ? 'Producto incorporado' : 'Pulsa «Iniciar» o avanza paso a paso';
+  const label = phase === 'highlight' ? 'Fíjate en las piezas iluminadas'
+    : phase === 'transfer' ? 'Las piezas se juntan para multiplicarse'
+      : complete ? 'Ya están todos los productos'
+        : accumulated ? 'Producto incorporado' : 'Pulsa «Iniciar» o avanza paso a paso';
   const scaleNote = complete && !options.monic ? ' El factor ' + math('a_n') + ' multiplica el resultado.' : '';
-  parts['active-product'].innerHTML = '<span>' + label + '.' + scaleNote + '</span>' + (current ? flightProduct(current) : '');
+  parts['active-product'].innerHTML = '<span>' + label + '.' + scaleNote + '</span>'
+    + (phase === 'transfer' ? flightProduct(current) : '');
   const shelf = parts.products;
   const plus = '<span class="product-plus">' + math('+') + '</span>';
   shelf.innerHTML = choices.slice(0, accumulated).map((choice, index) => '<span class="sum-item">'
-    + (index ? plus : '') + productChip(choice, !selecting && index === accumulated - 1) + '</span>').join('');
+    + (index ? plus : '') + productChip(choice, Boolean(returned) && index === accumulated - 1) + '</span>').join('');
   shelf.scrollTop = shelf.scrollHeight;
   parts['step-status'].textContent = label + '. ' + parts.progress.textContent + '.';
   renderSymbolic(choices);
   renderControls(complete);
-  if (animate && current) flyPieces();
+  if (motion && phase === 'transfer') moveTiles(positionsOf(factorTiles()), stageTiles(), 720, 36);
+  if (returnStart) moveTiles(returnStart, factorTiles(), 420, 22);
 }
 
 function renderControls(complete = accumulated === choicesFor(options.power).length) {
-  parts.play.textContent = playing ? 'Ⅱ Pausar' : complete ? '▶ Volver a ver' : accumulated || selecting ? '▶ Continuar' : '▶ Iniciar';
-  parts.previous.disabled = !selecting && accumulated === 0;
+  parts.play.textContent = playing ? 'Ⅱ Pausar' : complete ? '▶ Volver a ver'
+    : accumulated || phase !== 'ready' ? '▶ Continuar' : '▶ Iniciar';
+  parts.previous.disabled = phase === 'ready' && accumulated === 0;
   parts.next.disabled = complete;
 }
 
@@ -274,24 +289,33 @@ function pause() {
 
 function clearSteps() {
   pause();
+  stopFlights();
   remainingDelay = null;
   accumulated = 0;
-  selecting = false;
+  phase = 'ready';
 }
 
 function advance() {
-  const total = choicesFor(options.power).length;
-  if (accumulated === total) return;
-  if (selecting) accumulated++;
-  selecting = !selecting;
+  const choices = choicesFor(options.power);
+  if (accumulated === choices.length) return;
+  let returned;
+  if (phase === 'ready') {
+    phase = 'highlight';
+  } else if (phase === 'highlight') {
+    phase = 'transfer';
+  } else {
+    returned = choices[accumulated];
+    accumulated++;
+    phase = 'ready';
+  }
+  if (accumulated === choices.length) pause();
   remainingDelay = null;
-  if (accumulated === total) pause();
-  renderStep(selecting);
+  renderStep({ animate: true, returned });
 }
 
 function schedule() {
   if (playing) {
-    const delay = remainingDelay ?? (selecting ? 1100 : 490) * Number(parts.rate.value);
+    const delay = remainingDelay ?? stageDelay[phase] * Number(parts.rate.value);
     remainingDelay = null;
     deadline = performance.now() + delay;
     timer = setTimeout(() => {
@@ -320,7 +344,7 @@ parts.play.addEventListener('click', () => {
   }
   if (accumulated === choicesFor(options.power).length) clearSteps();
   playing = true;
-  if (!selecting) advance();
+  if (phase === 'ready' && remainingDelay === null && !flights.some(flight => flight.playState === 'running')) advance();
   else {
     for (const flight of flights) if (flight.playState === 'paused') flight.play();
     renderControls();
@@ -329,7 +353,7 @@ parts.play.addEventListener('click', () => {
 });
 parts.rate.addEventListener('change', () => {
   const rate = Number(parts.rate.value);
-  for (const flight of flights) flight.updatePlaybackRate(flight.effect.getTiming().duration / (720 * rate));
+  for (const flight of flights) flight.updatePlaybackRate(1 / rate);
   clearTimeout(timer);
   timer = undefined;
   remainingDelay = null;
@@ -339,8 +363,12 @@ parts.next.addEventListener('click', () => { pause(); advance(); });
 parts.previous.addEventListener('click', () => {
   pause();
   remainingDelay = null;
-  if (!selecting) accumulated--;
-  selecting = !selecting;
+  if (phase === 'ready') {
+    accumulated--;
+    phase = 'transfer';
+  } else {
+    phase = phase === 'transfer' ? 'highlight' : 'ready';
+  }
   renderStep();
 });
 parts.reset.addEventListener('click', () => { clearSteps(); renderStep(); });
