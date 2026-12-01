@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Edita un polinomio con coeficientes reales o complejos y explora sus raíces en el diagrama de Argand.">
+  <title>Raíces en el plano complejo · VConce</title>
+  <link rel="icon" href="../../shared/vconce-fisica.png">
+  <link rel="stylesheet" href="../../shared/sugerencias.css">
+  <link rel="stylesheet" href="../../shared/katex/katex.min.css">
+  <link rel="stylesheet" href="style.css?v=argand">
+  <link rel="stylesheet" href="explorar.css">
+  <script defer src="../../shared/katex/katex.min.js"></script>
+  <script defer src="solver.js"></script>
+  <script defer src="explorar.js"></script>
+  <script defer src="../../shared/estadisticas.js" data-title="Raíces en el plano complejo · VConce"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="https://www.vconce.com/simulaciones/mat_secundariabach" aria-label="VConce · Simulaciones de Matemáticas">
+        <img src="../../shared/vconce-fisica.png" alt="" width="34" height="34"><span>VConce</span>
+      </a>
+      <a class="vconce-suggestions" href="https://docs.google.com/forms/d/e/1FAIpQLSfc_37sXLS0Gs1n4gbuyYWUXV7bdKnVrztUn_QZqpYvwVcIVA/viewform?usp=pp_url&amp;entry.907903432=Ra%C3%ADces%20en%20el%20plano%20complejo" target="_blank" rel="noopener" aria-label="Sugerencias (abre en otra pestaña)">
+        <img src="../../shared/sobre-sugerencias.webp" alt="">
+      </a>
+    </div>
+  </header>
+  <main>
+    <nav class="sim-modes" aria-label="Vistas de la simulación">
+      <a href="./">De raíces a coeficientes</a>
+      <a href="explorar.html" aria-current="page">De coeficientes a raíces</a>
+    </nav>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Álgebra · Números complejos</p>
+        <h1>Raíces en el plano complejo</h1>
+      </div>
+    </div>
+    <section class="polynomial-panel" aria-label="Polinomio">
+      <div class="explorer-options">
+        <label class="degree-control" for="degree">Grado <output id="degree-value" for="degree">4</output>
+          <input id="degree" type="range" min="0" max="8" value="4" step="1">
+        </label>
+        <label>Ejemplo <select id="preset">
+          <option value="">Personalizado</option>
+          <option value="four" selected>Cuatro raíces de la unidad</option>
+          <option value="eight">Ocho raíces de la unidad</option>
+          <option value="double">Raíz doble</option>
+          <option value="complex">Coeficientes complejos</option>
+          <option value="zero">Raíz triple en el origen</option>
+        </select></label>
+      </div>
+      <div class="polynomial formula" id="polynomial"></div>
+      <p class="degree-note" id="degree-note" hidden></p>
+    </section>
+    <div class="explorer-work">
+      <section class="argand-card" aria-labelledby="argand-heading">
+        <div class="argand-header">
+          <h2 id="argand-heading">Diagrama de Argand</h2>
+          <div class="zoom-controls">
+            <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+            <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+            <button type="button" id="fit">Ver todas</button>
+          </div>
+        </div>
+        <canvas id="argand" tabindex="0" aria-label="Plano complejo de las raíces. Usa las flechas para desplazarte, más y menos para el zoom y la tecla Inicio para ver todas. Las coordenadas también aparecen en la lista de raíces."></canvas>
+        <div class="plot-footer">
+          <span><i class="legend real"></i>Reales</span><span><i class="legend complex"></i>Complejas no reales</span>
+          <span id="plot-note" hidden></span>
+        </div>
+        <section class="roots-card" aria-labelledby="roots-heading">
+          <div class="roots-header"><h2 id="roots-heading">Raíces aproximadas</h2><p id="root-summary" role="status"></p></div>
+          <div id="root-list" class="root-list"></div>
+          <p id="precision-note" hidden>Las raíces están muy próximas o el cálculo está mal condicionado. Las coordenadas pueden tener menos cifras fiables.</p>
+          <div class="selection" id="selection" hidden></div>
+        </section>
+      </section>
+      <section class="coefficient-card" aria-labelledby="coefficient-heading">
+        <div class="coefficient-header">
+          <h2 id="coefficient-heading">Coeficientes <span data-tex="c_k=a_k+b_ki"></span></h2>
+          <label>Rango <select id="slider-range" aria-label="Rango de los deslizadores">
+            <option value="2">±2</option><option value="10" selected>±10</option>
+            <option value="25">±25</option><option value="100">±100</option>
+          </select></label>
+        </div>
+        <div class="coefficient-labels"><span>Potencia</span><span>Parte real <span data-tex="a_k"></span></span><span>Parte imaginaria <span data-tex="b_k"></span></span></div>
+        <div id="coefficient-inputs"></div>
+        <p class="input-error" id="input-error" role="status" hidden></p>
+      </section>
+    </div>
+    <section class="theory" aria-labelledby="theory-heading">
+      <h2 id="theory-heading">Cómo leer el diagrama</h2>
+      <div class="theory-grid">
+        <div>
+          <p>Una raíz es un valor <span data-tex="z"></span> que hace <span data-tex="P(z)=0"></span>. Si <span data-tex="z=u+vi"></span>, el punto se dibuja en <span data-tex="(u,v)"></span>. Las raíces reales están sobre el eje horizontal.</p>
+          <p>El símbolo <span data-tex="\times m"></span> marca una raíz de multiplicidad <span data-tex="m"></span>.</p>
+        </div>
+        <div>
+          <p>Con coeficientes reales, las raíces no reales salen en parejas conjugadas. Prueba a cambiar una parte imaginaria y observa cómo se pierde la simetría.</p>
+          <p>Con los coeficientes introducidos se calcula la multiplicidad de forma exacta. Las coordenadas de las raíces se obtienen numéricamente.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

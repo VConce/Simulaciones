@@ -16,6 +16,10 @@ main, .header-inner { width: min(1196px, calc(100% - 44px)); margin-inline: auto
 .header-inner { min-height: 58px; display: flex; align-items: center; gap: 12px; }
 .brand { display: inline-flex; gap: 9px; align-items: center; color: inherit; font-weight: 720; text-decoration: none; }
 .brand img { border-radius: 7px; background: white; }
+.sim-modes { display: flex; flex-wrap: wrap; gap: 5px 16px; padding-block: 9px 0; border-bottom: 1px solid var(--border); }
+.sim-modes a { display: inline-flex; align-items: center; min-height: 36px; border-bottom: 2px solid transparent; color: #355575; font-size: .87rem; font-weight: 680; text-decoration: none; }
+.sim-modes a:hover { color: #173c87; }
+.sim-modes a[aria-current="page"] { color: #1d4599; border-bottom-color: var(--blue); }
 .intro { padding-block: 27px 22px; display: flex; align-items: end; justify-content: space-between; gap: 15px 32px; }
 .eyebrow { color: #365578; font-size: .79rem; letter-spacing: .095em; text-transform: uppercase; font-weight: 750; margin: 0 0 6px; }
 h1, h2, h3, p { margin: 0; }
