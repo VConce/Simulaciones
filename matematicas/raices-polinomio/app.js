@@ -128,7 +128,8 @@ function renderStep() {
   renderFactors(current);
   const task = count === 0 ? 'toma solo las letras <span class="math">x</span>'
     : power === 0 ? 'toma todas las raíces'
-      : 'toma ' + noun(count, 'raíz', 'raíces') + ' y ' + power + ' de los <span class="math">x</span>';
+      : 'toma ' + noun(count, 'raíz', 'raíces') + ' y elige <span class="math">x</span> en '
+        + (power === 1 ? 'el factor que queda' : 'los otros ' + power + ' factores');
   parts['term-hint'].innerHTML = 'Para ' + (power ? '<span class="math">' + xPower(power) + '</span>' : 'el término independiente')
     + ', ' + task + '.';
   parts.progress.textContent = accumulated + ' / ' + noun(choices.length, 'producto', 'productos');
