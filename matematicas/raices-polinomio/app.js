@@ -20,6 +20,9 @@ let accumulated = 0;
 let selecting = false;
 let playing = false;
 let timer;
+let deadline;
+let remainingDelay = null;
+let flights = [];
 
 function parseDecimal(raw) {
   const value = raw.trim().replace('−', '-').replace(',', '.');
@@ -53,16 +56,22 @@ const parity = count => count % 2 ? -1n : 1n;
 const productOf = indices => indices.reduce((product, index) => product * options.roots[index], 1n);
 const sumOf = choices => choices.reduce((sum, choice) => sum + productOf(choice), 0n);
 const coefficient = power => principal() * parity(weight(power)) * sumOf(choicesFor(power));
-const sub = (letter, index) => letter + '<sub>' + index + '</sub>';
-const xPower = power => '<span class="power">' + (power === 1 ? 'x' : 'x<sup>' + power + '</sup>') + '</span>';
-const coefficientName = power => sub('a', power);
-const rootId = index => sub('r', index + 1);
+const math = (source, displayMode = false) => katex.renderToString(source, { displayMode });
+const latexNumber = (value, places) => decimal(value, places).replace('−', '-');
+const xPower = power => power === 1 ? 'x' : 'x^{' + power + '}';
+const coefficientName = power => 'a_{' + power + '}';
+const rootId = index => 'r_{' + (index + 1) + '}';
 const parentheses = text => '(' + text + ')';
-const factorValue = value => value < 0n ? parentheses(decimal(value)) : decimal(value);
+const factorValue = value => value < 0n ? parentheses(latexNumber(value)) : latexNumber(value);
 const noun = (count, singular, plural) => count + ' ' + (count === 1 ? singular : plural);
 const inkStyle = index => '--root-fill:' + palettes[index][0] + ';--root-ink:' + palettes[index][1];
-const rootSpan = (index, label, extra = '', styles = '') => '<span class="root-color ' + extra
-  + '" style="' + inkStyle(index) + styles + '">' + label + '</span>';
+const dot = '\\cdot ';
+
+function piece(index, isRoot, attributes = '') {
+  const color = isRoot ? 'root-color' : 'x';
+  const style = isRoot ? ' style="' + inkStyle(index) + '"' : '';
+  return '<span class="piece ' + color + '"' + style + ' ' + attributes + '>' + math(isRoot ? '-' + rootId(index) : 'x') + '</span>';
+}
 
 function caption(power) {
   if (power === options.degree) return 'Principal';
@@ -74,81 +83,120 @@ function caption(power) {
 function renderCoefficients() {
   parts.coefficients.innerHTML = Array.from({ length: options.degree + 1 }, (_, index) => {
     const power = options.degree - index;
-    return '<button type="button" class="coefficient" data-power="' + power + '" aria-pressed="'
-      + (power === options.power) + '"><span class="math">' + coefficientName(power)
-      + '</span><small>' + caption(power) + '</small></button>';
+    const label = caption(power);
+    return '<button type="button" class="coefficient" data-power="' + power + '" aria-label="Coeficiente a sub ' + power
+      + ', ' + label + '" aria-pressed="'
+      + (power === options.power) + '"><span class="coefficient-symbol">' + math(coefficientName(power))
+      + '</span><small>' + label + '</small></button>';
   }).join('');
 }
 
 function renderFactors(choice) {
   parts.factors.classList.toggle('is-selecting', Boolean(choice));
-  const leadingFactor = options.monic ? '' : '<span class="factor scale"><span>' + sub('a', 'n') + '</span></span>';
+  const leadingFactor = options.monic ? '' : '<span class="factor scale">' + math('a_n') + '</span>';
+  const open = math('(');
+  const close = math(')');
   parts.factors.innerHTML = leadingFactor + roots().map((_, index) => {
-    const choseRoot = choice?.includes(index);
-    return '<span class="factor">(<span class="piece x ' + (choice && !choseRoot ? 'chosen' : '') + '">x</span>'
-      + rootSpan(index, '−' + rootId(index), 'piece ' + (choseRoot ? 'chosen' : '')) + ')</span>';
+    const origin = 'data-origin="' + index + '"';
+    const selected = choice ? choice.includes(index) : undefined;
+    return '<span class="factor">' + open + piece(index, false, selected === false ? origin : '')
+      + piece(index, true, selected === true ? origin : '') + close + '</span>';
   }).join('');
 }
 
 function productChip(choice, newest) {
-  const items = choice.map(index => rootSpan(index, rootId(index)));
   const power = options.power;
-  const commonFactor = power ? xPower(power) : '';
-  const sign = choice.length % 2 ? '−' : '';
-  return '<span class="product-chip' + (newest ? ' new' : '') + '">'
-    + sign + (items.join('·') || (commonFactor ? '' : '1')) + commonFactor + '</span>';
+  const terms = choice.map(index => '\\textcolor{' + palettes[index][0] + '}{' + rootId(index) + '}');
+  if (power) terms.push(xPower(power));
+  const product = terms.join(dot) || '1';
+  const signedProduct = choice.length % 2 ? parentheses('-' + product) : product;
+  return '<span class="product-chip' + (newest ? ' new' : '') + '">' + math(signedProduct) + '</span>';
+}
+
+function flightProduct(choice) {
+  const open = math('(');
+  const close = math(')');
+  const multiplication = '<span class="multiply">' + math(dot) + '</span>';
+  return '<span class="active-expression">' + roots().map((_, index) => {
+    const isRoot = choice.includes(index);
+    const tile = piece(index, isRoot, 'data-destination="' + index + '"');
+    return '<span class="assembled-factor">' + (index ? multiplication : '')
+      + (isRoot ? open + tile + close : tile) + '</span>';
+  }).join('') + '</span>';
+}
+
+function flyPieces() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const origins = [...parts.factors.querySelectorAll('[data-origin]')];
+  const destinations = [...parts['active-product'].querySelectorAll('[data-destination]')];
+  const rate = Number(parts.rate.value);
+  const routes = origins.map((origin, index) => ({
+    origin, destination: destinations[index],
+    from: origin.getBoundingClientRect(), to: destinations[index].getBoundingClientRect()
+  }));
+  flights = routes.map(({ origin, destination, from, to }, index) => {
+    origin.classList.add('departed');
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    return destination.animate([
+      { transform: 'translate(' + dx + 'px, ' + dy + 'px)' },
+      { transform: 'translate(0, 0)' }
+    ], { duration: 720 * rate, delay: index * 36 * rate, easing: 'cubic-bezier(.36,.03,.24,1)', fill: 'backwards' });
+  });
 }
 
 function renderSymbolic(choices) {
   const power = options.power;
   const count = weight(power);
   if (accumulated !== choices.length) {
-    parts['symbolic-result'].innerHTML = 'Coeficiente de destino <strong class="math">' + coefficientName(power) + '</strong>';
+    parts['symbolic-result'].innerHTML = 'Coeficiente de destino <strong>' + math(coefficientName(power)) + '</strong>';
     return;
   }
   const target = coefficientName(power) + ' = ';
   if (!count) {
-    parts['symbolic-result'].innerHTML = '<strong class="math">' + target + (options.monic ? '1' : sub('a', 'n')) + '</strong>';
+    parts['symbolic-result'].innerHTML = math(target + (options.monic ? '1' : 'a_n'));
     return;
   }
-  const scale = options.monic ? '' : sub('a', 'n');
-  const sign = count % 2 ? '−' : '';
-  const items = choices.map(choice => '<span class="math">' + choice.map(rootId).join('·') + '</span>');
+  const scale = options.monic ? '' : 'a_n';
+  const sign = count % 2 ? '-' : '';
+  const items = choices.map(choice => choice.map(rootId).join(dot));
   const mustGroup = choices.length > 1 && (sign || scale);
-  parts['symbolic-result'].innerHTML = '<strong class="math">' + target + sign + scale + (mustGroup ? '(' : '')
-    + items.join(' + ') + (mustGroup ? ')' : '') + '</strong>';
+  const sum = items.join(' + ');
+  parts['symbolic-result'].innerHTML = math(target + sign + scale
+    + (mustGroup ? '\\bigl(' + sum + '\\bigr)' : (scale ? dot : '') + sum));
 }
 
-function renderStep() {
+function renderStep(animate = false) {
+  for (const flight of flights) flight.cancel();
+  flights = [];
   const power = options.power;
   const count = weight(power);
   const choices = choicesFor(power);
   const current = selecting ? choices[accumulated] : undefined;
   const complete = accumulated === choices.length;
   renderFactors(current);
-  const task = count === 0 ? 'toma solo las letras <span class="math">x</span>'
+  const task = count === 0 ? 'toma solo las letras ' + math('x')
     : power === 0 ? 'toma todas las raíces'
-      : 'toma ' + noun(count, 'raíz', 'raíces') + ' y elige <span class="math">x</span> en '
+      : 'toma ' + noun(count, 'raíz', 'raíces') + ' y elige ' + math('x') + ' en '
         + (power === 1 ? 'el factor que queda' : 'los otros ' + power + ' factores');
-  parts['term-hint'].innerHTML = 'Para ' + (power ? '<span class="math">' + xPower(power) + '</span>' : 'el término independiente')
+  parts['term-hint'].innerHTML = 'Para ' + (power ? math(xPower(power)) : 'el término independiente')
     + ', ' + task + '.';
   parts.progress.textContent = accumulated + ' / ' + noun(choices.length, 'producto', 'productos');
   const label = current ? 'Multiplica las piezas resaltadas' : complete ? 'Ya están todos los productos' : accumulated ? 'Producto incorporado' : 'Pulsa «Iniciar» o avanza paso a paso';
-  const scaleNote = options.monic ? '' : ' El factor aₙ multiplica el resultado.';
-  if (current) {
-    const grouped = current.map((index, order) => rootSpan(index, '(−' + rootId(index) + ')', 'joined',
-      ';--order:' + order + ';--offset:' + ((order - (current.length - 1) / 2) * 14) + 'px'));
-    if (power) grouped.push(xPower(power));
-    parts['active-product'].innerHTML = label + ' <span aria-hidden="true">→</span> <span class="active-expression">'
-      + (grouped.join(' · ') || '1') + '</span>';
-  } else {
-    parts['active-product'].textContent = label + (complete ? '.' + scaleNote : '.');
-  }
+  const scaleNote = complete && !options.monic ? ' El factor ' + math('a_n') + ' multiplica el resultado.' : '';
+  parts['active-product'].innerHTML = '<span>' + label + '.' + scaleNote + '</span>' + (current ? flightProduct(current) : '');
   const shelf = parts.products;
-  shelf.innerHTML = choices.slice(0, accumulated).map((choice, index) => productChip(choice, !selecting && index === accumulated - 1)).join('');
+  const plus = '<span class="product-plus">' + math('+') + '</span>';
+  shelf.innerHTML = choices.slice(0, accumulated).map((choice, index) => '<span class="sum-item">'
+    + (index ? plus : '') + productChip(choice, !selecting && index === accumulated - 1) + '</span>').join('');
   shelf.scrollTop = shelf.scrollHeight;
   parts['step-status'].textContent = label + '. ' + parts.progress.textContent + '.';
   renderSymbolic(choices);
+  renderControls(complete);
+  if (animate && current) flyPieces();
+}
+
+function renderControls(complete = accumulated === choicesFor(options.power).length) {
   parts.play.textContent = playing ? 'Ⅱ Pausar' : complete ? '▶ Volver a ver' : accumulated || selecting ? '▶ Continuar' : '▶ Iniciar';
   parts.previous.disabled = !selecting && accumulated === 0;
   parts.next.disabled = complete;
@@ -161,47 +209,48 @@ function renderExample() {
   const chosen = choicesFor(power);
   const count = weight(power);
   const a = principal();
-  const prefix = a === unit ? '' : decimal(a) + ' ';
-  const factors = values.map(value => '<span>(x ' + (value < 0n ? '+ ' + decimal(-value) : '− ' + decimal(value)) + ')</span>').join(' ');
+  const prefix = a === unit ? '' : latexNumber(a) + ' ';
+  const factors = values.map(value => '(x ' + (value < 0n ? '+ ' + latexNumber(-value) : '- ' + latexNumber(value)) + ')')
+    .join('\\allowbreak ');
   const expanded = [];
   for (let exponent = n; exponent >= 0; exponent--) {
     const value = coefficient(exponent);
     if (!value) continue;
     const magnitude = value < 0n ? -value : value;
     const suppressOne = exponent > 0 && magnitude === unit ** BigInt(n - exponent + 1);
-    const term = (suppressOne ? '' : decimal(magnitude, 3 * (n - exponent + 1))) + (exponent ? xPower(exponent) : '');
-    expanded.push('<span class="numeric-term">' + (value < 0n ? '−' : expanded.length ? '+' : '') + ' ' + term + '</span>');
+    const term = (suppressOne ? '' : latexNumber(magnitude, 3 * (n - exponent + 1))) + (exponent ? xPower(exponent) : '');
+    expanded.push((value < 0n ? '-' : expanded.length ? '+' : '') + ' ' + term);
   }
-  parts.polynomial.innerHTML = 'P(x) = ' + prefix + factors + '<span class="expanded">= ' + expanded.join(' ') + '</span>';
-  const terms = chosen.map(choice => '<span class="numeric-term">'
-    + (choice.map(index => factorValue(values[index])).join(' · ') || '1') + '</span>');
+  parts.polynomial.innerHTML = '<div class="equation">' + math('P(x) = ' + prefix + factors)
+    + '</div><div class="equation">' + math('{}= ' + expanded.join(' ')) + '</div>';
+  const terms = chosen.map(choice => choice.map(index => factorValue(values[index])).join(dot) || '1');
   const signedScale = a * parity(count);
   const sum = terms.join(' + ');
   let numeric = sum;
   if (signedScale !== unit) {
-    const multiplier = signedScale === -unit ? '−' : factorValue(signedScale) + ' · ';
-    numeric = multiplier + (terms.length > 1 || signedScale === -unit ? parentheses(sum) : sum);
+    const multiplier = signedScale === -unit ? '-' : factorValue(signedScale) + dot;
+    numeric = multiplier + (terms.length > 1 || signedScale === -unit ? '\\bigl(' + sum + '\\bigr)' : sum);
   }
-  const result = decimal(coefficient(power), 3 * (count + 1));
-  parts['numeric-label'].innerHTML = caption(power) === 'Principal' ? 'Coeficiente principal' : 'Cálculo de <span class="math">' + coefficientName(power) + '</span>';
-  parts.numeric.innerHTML = coefficientName(power) + ' = ' + (count ? numeric + ' = ' : '') + result;
-  const leadingValue = decimal(a);
-  const secondValue = decimal(coefficient(n - 1), 6);
-  const constant = decimal(coefficient(0), 3 * (n + 1));
-  parts.sum.innerHTML = values.map(factorValue).join(' + ') + ' = ' + decimal(values.reduce((acc, value) => acc + value, 0n))
-    + '<br>−' + coefficientName(n - 1) + ' / ' + coefficientName(n) + ' = −(' + secondValue
-    + ') / (' + leadingValue + ')';
-  parts.product.innerHTML = values.map(factorValue).join(' · ') + ' = '
-    + decimal(productOf(combinations(n, n)[0]), 3 * n) + '<br>(−1)<sup>' + n + '</sup> '
-    + coefficientName(0) + ' / ' + coefficientName(n) + ' = (−1)<sup>' + n + '</sup> · ('
-    + constant + ') / (' + leadingValue + ')';
+  const result = latexNumber(coefficient(power), 3 * (count + 1));
+  parts['numeric-label'].innerHTML = caption(power) === 'Principal' ? 'Coeficiente principal' : 'Cálculo de ' + math(coefficientName(power));
+  parts.numeric.innerHTML = math(coefficientName(power) + ' = ' + (count ? numeric + ' = ' : '') + result);
+  const leadingValue = latexNumber(a);
+  const secondValue = latexNumber(coefficient(n - 1), 6);
+  const constant = latexNumber(coefficient(0), 3 * (n + 1));
+  const sumFormula = '-\\frac{' + coefficientName(n - 1) + '}{' + coefficientName(n) + '}';
+  const signedPower = '(-1)^{' + n + '}';
+  const productFormula = signedPower + '\\frac{a_0}{' + coefficientName(n) + '}';
+  parts.sum.innerHTML = math(values.map(factorValue).join(' + ') + ' = ' + latexNumber(values.reduce((acc, value) => acc + value, 0n)))
+    + '<br>' + math(sumFormula + ' = -\\frac{' + secondValue + '}{' + leadingValue + '}');
+  parts.product.innerHTML = math(values.map(factorValue).join(dot) + ' = ' + latexNumber(productOf(combinations(n, n)[0]), 3 * n))
+    + '<br>' + math(productFormula + ' = ' + signedPower + '\\frac{' + constant + '}{' + leadingValue + '}');
 }
 
 function renderFields() {
   parts['leading-option'].hidden = options.monic;
   parts.leading.value = decimal(options.leading).replace('−', '-');
   parts.roots.innerHTML = roots().map((value, index) => '<label class="root-color" style="' + inkStyle(index)
-    + '"><span class="math" aria-hidden="true">' + rootId(index) + '</span><input aria-label="Raíz ' + (index + 1)
+    + '"><span aria-hidden="true">' + math(rootId(index)) + '</span><input aria-label="Raíz ' + (index + 1)
     + '" aria-describedby="validation" inputmode="decimal" maxlength="7" type="text" data-root="' + index
     + '" value="' + decimal(value).replace('−', '-') + '"></label>').join('');
   parts.leading.removeAttribute('aria-invalid');
@@ -217,12 +266,15 @@ function updateValidation() {
 }
 
 function pause() {
+  if (timer !== undefined) remainingDelay = Math.max(0, deadline - performance.now());
   playing = false;
   clearTimeout(timer);
+  timer = undefined;
 }
 
 function clearSteps() {
   pause();
+  remainingDelay = null;
   accumulated = 0;
   selecting = false;
 }
@@ -232,14 +284,18 @@ function advance() {
   if (accumulated === total) return;
   if (selecting) accumulated++;
   selecting = !selecting;
+  remainingDelay = null;
   if (accumulated === total) pause();
-  renderStep();
+  renderStep(selecting);
 }
 
 function schedule() {
   if (playing) {
-    const delay = (selecting ? 1030 : 490) * Number(parts.rate.value);
+    const delay = remainingDelay ?? (selecting ? 1100 : 490) * Number(parts.rate.value);
+    remainingDelay = null;
+    deadline = performance.now() + delay;
     timer = setTimeout(() => {
+      timer = undefined;
       advance();
       schedule();
     }, delay);
@@ -258,22 +314,31 @@ function changeStructure(power) {
 parts.play.addEventListener('click', () => {
   if (playing) {
     pause();
-    renderStep();
+    for (const flight of flights) if (flight.playState === 'running') flight.pause();
+    renderControls();
     return;
   }
   if (accumulated === choicesFor(options.power).length) clearSteps();
   playing = true;
   if (!selecting) advance();
-  else renderStep();
+  else {
+    for (const flight of flights) if (flight.playState === 'paused') flight.play();
+    renderControls();
+  }
   schedule();
 });
 parts.rate.addEventListener('change', () => {
+  const rate = Number(parts.rate.value);
+  for (const flight of flights) flight.updatePlaybackRate(flight.effect.getTiming().duration / (720 * rate));
   clearTimeout(timer);
+  timer = undefined;
+  remainingDelay = null;
   schedule();
 });
 parts.next.addEventListener('click', () => { pause(); advance(); });
 parts.previous.addEventListener('click', () => {
   pause();
+  remainingDelay = null;
   if (!selecting) accumulated--;
   selecting = !selecting;
   renderStep();
@@ -336,4 +401,7 @@ function updateNumber(event) {
 parts.leading.addEventListener('input', updateNumber);
 parts.roots.addEventListener('input', updateNumber);
 
+for (const element of document.querySelectorAll('[data-tex]')) {
+  element.innerHTML = math(element.dataset.tex, element.hasAttribute('data-display'));
+}
 changeStructure(options.power);
