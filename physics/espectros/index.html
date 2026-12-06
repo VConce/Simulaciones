@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Física IB NM. Explora las transiciones del hidrógeno, compara sus líneas de emisión y absorción con el espectro observado de Vega.">
+<title>Espectros de emisión y absorción · VConce</title>
+<link rel="icon" href="../../shared/vconce-fisica.png" type="image/png">
+<link rel="stylesheet" href="../../shared/sugerencias.css" data-offline-style>
+<link rel="stylesheet" href="../../shared/katex/katex.min.css" data-offline-style>
+<link rel="stylesheet" href="./style.css" data-offline-style>
+<script defer src="../../shared/katex/katex.min.js" data-offline-script></script>
+<script defer src="../../shared/estadisticas.js" data-title="Espectros de emisión y absorción · VConce" data-path="/physics/espectros/" data-scene="#spectrum"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="top">
+    <a class="brand" href="https://www.vconce.com/simulaciones/f%C3%ADsica" aria-label="Simulaciones de Física de VConce"><img src="../../shared/vconce-fisica.png" alt="VConce" width="38" height="38"></a>
+    <a class="vconce-suggestions" href="https://docs.google.com/forms/d/e/1FAIpQLSfc_37sXLS0Gs1n4gbuyYWUXV7bdKnVrztUn_QZqpYvwVcIVA/viewform?usp=pp_url&amp;entry.907903432=Espectros+de+emisi%C3%B3n+y+absorci%C3%B3n" target="_blank" rel="noopener noreferrer" aria-label="Sugerencias sobre Espectros de emisión y absorción"><img src="../../shared/sobre-sugerencias.webp" alt="" width="196" height="97"></a>
+    <h1>Espectros de emisión y absorción</h1>
+    <span class="course">Física IB NM · E.1</span>
+  </div>
+</header>
+<main>
+  <div class="lab">
+    <section class="panel atom" aria-labelledby="atom-title">
+      <h2 id="atom-title">Átomo de hidrógeno</h2>
+      <div class="switch" aria-label="Tipo de transición">
+        <button id="emission" type="button" aria-pressed="true">Emisión</button>
+        <button id="absorption" type="button" aria-pressed="false">Absorción</button>
+      </div>
+      <div class="selectors">
+        <label>Nivel inicial <select id="initial"></select></label>
+        <label>Nivel final <select id="final"></select></label>
+      </div>
+      <canvas id="energy" role="img" aria-label="Diagrama de niveles de energía y de la transición seleccionada"></canvas>
+      <div class="run-row">
+        <button id="play" type="button" class="primary">Animar transición</button>
+        <button id="go-line" type="button">Centrar la línea</button>
+      </div>
+      <p class="transition" id="transition" aria-live="polite"></p>
+      <dl class="quantities">
+        <div><dt>Longitud de onda</dt><dd id="wave"></dd></div>
+        <div><dt>Energía del fotón</dt><dd id="photon"></dd></div>
+        <div><dt>Frecuencia</dt><dd id="frequency"></dd></div>
+      </dl>
+    </section>
+    <section class="panel spectra" aria-labelledby="spectra-title">
+      <div class="spectra-head">
+        <div>
+          <h2 id="spectra-title">Del laboratorio a Vega</h2>
+          <p>Hidrógeno calculado y espectro observado de la estrella.</p>
+        </div>
+        <div class="zoom" aria-label="Controles del espectro">
+          <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+          <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+          <button type="button" id="reset">Restablecer</button>
+        </div>
+      </div>
+      <div class="range-row">
+        <div id="ranges" class="choices" aria-label="Región espectral">
+          <button type="button" data-range="uv" aria-pressed="false">Ultravioleta</button>
+          <button type="button" data-range="visible" aria-pressed="true">Visible</button>
+          <button type="button" data-range="ir" aria-pressed="false">Infrarrojo</button>
+        </div>
+        <label class="check"><input id="guides" type="checkbox" checked> Guías de hidrógeno</label>
+      </div>
+      <div class="spectrum-board">
+        <canvas id="spectrum" tabindex="0" role="img" aria-label="Espectros de emisión y absorción, y gráfico de flujo relativo de Vega sobre el mismo eje de longitudes de onda" aria-describedby="probe graph-help coverage"></canvas>
+      </div>
+      <div class="cursor-tools">
+        <output id="probe"></output><button type="button" id="clear-probe" hidden>Quitar cursor</button>
+      </div>
+      <p id="coverage" class="note"></p>
+      <p id="graph-help" class="hint">Pulsa para medir con el cursor. Arrastra para desplazar y acerca con la rueda o con dos dedos. Con el teclado, usa +, − y las flechas.</p>
+      <div id="balmer" class="balmer" aria-label="Líneas visibles de Balmer">
+        <button type="button" data-upper="3">Hα</button><button type="button" data-upper="4">Hβ</button><button type="button" data-upper="5">Hγ</button><button type="button" data-upper="6">Hδ</button>
+      </div>
+    </section>
+  </div>
+  <section class="theory" aria-labelledby="theory-title">
+    <h2 id="theory-title">Qué estás viendo</h2>
+    <div class="theory-grid">
+      <article class="panel lesson">
+        <h3>De un nivel a otro</h3>
+        <p>Cuando el electrón baja de nivel, emite un fotón. Para subir, necesita absorber un fotón con esa misma diferencia de energía. Entre los niveles 2 y 3 esa transición produce la línea Hα en ambas direcciones.</p>
+        <div class="equation" data-tex="E_n\simeq-\frac{13.598\ \mathrm{eV}}{n^2}"></div>
+        <div class="equation" data-tex="E_\gamma=|E_f-E_i|=hf=\frac{hc}{\lambda}"></div>
+      </article>
+      <article class="panel lesson">
+        <h3>Por qué Vega tiene líneas oscuras</h3>
+        <p>Las capas profundas de la estrella producen un continuo. Al atravesar capas más frías, parte de la luz se absorbe a longitudes de onda concretas. En el gráfico de Vega, la línea oscura corresponde a un valle del flujo.</p>
+        <p>Las líneas de la segunda fila son esquemáticas y muestran posiciones. Su anchura e intensidad real dependen también de las condiciones del gas y del instrumento. En Vega verás rasgos que no coinciden con el hidrógeno.</p>
+      </article>
+      <article class="panel lesson">
+        <h3>Busca la huella del hidrógeno</h3>
+        <p>Desactiva las guías y anota la posición de dos valles de Vega. Prueba las líneas de Balmer y vuelve a activar las guías. ¿Qué transiciones coinciden? Invierte una y comprueba qué sucede con la longitud de onda.</p>
+        <p>Después, compara transiciones con nivel inferior 1, 2 o 3. Dan lugar a las series de Lyman, Balmer y Paschen. Al subir cada vez más el nivel superior, las líneas de una serie se acercan entre sí.</p>
+      </article>
+    </div>
+    <p class="credits">Datos de Vega de HST/STIS, <code>alpha_lyr_stis_012.fits</code>. Flujo por unidad de longitud de onda normalizado al valor de 550 nm. Se conservan las muestras válidas observadas entre 170 y 1018 nm. Las longitudes de onda se expresan en el vacío. <a href="https://www.stsci.edu/hst/instrumentation/reference-data-for-calibration-and-tools/astronomical-catalogs/calspec">STScI CALSPEC</a> · <a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable2.htm">Líneas del hidrógeno (NIST)</a></p>
+  </section>
+</main>
+</body>
+</html>
