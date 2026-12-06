@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simulación de Física IB E.5. Explora el diagrama H–R, la evolución y el interior de las estrellas, la fusión y el paralaje estelar.">
+<title>Evolución estelar · VConce</title>
+<link rel="icon" href="../../shared/vconce-fisica.png">
+<link rel="stylesheet" href="../../shared/sugerencias.css" data-offline-style>
+<link rel="stylesheet" href="../../shared/katex/katex.min.css" data-offline-style>
+<link rel="stylesheet" href="./style.css" data-offline-style>
+<script defer src="../../shared/katex/katex.min.js" data-offline-script></script>
+<script defer src="../../shared/estadisticas.js" data-title="Evolución estelar · VConce" data-path="/physics/evolucion-estelar/" data-scene="#hr-chart"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="https://www.vconce.com/simulaciones/f%C3%ADsica" aria-label="Simulaciones de Física de VConce"><img src="../../shared/vconce-fisica.png" alt="VConce" width="36" height="42"></a>
+    <a class="vconce-suggestions" href="https://docs.google.com/forms/d/e/1FAIpQLSfc_37sXLS0Gs1n4gbuyYWUXV7bdKnVrztUn_QZqpYvwVcIVA/viewform?usp=pp_url&amp;entry.907903432=Evoluci%C3%B3n+estelar" target="_blank" rel="noopener noreferrer" aria-label="Sugerencias sobre Evolución estelar"><img src="../../shared/sobre-sugerencias.webp" alt="" width="196" height="97"></a>
+    <h1>Evolución estelar</h1><span class="course">Física IB · E.5</span>
+  </div>
+</header>
+<main>
+  <nav class="tabs" aria-label="Actividades" role="tablist">
+    <button role="tab" id="tab-evolution" aria-controls="evolution" aria-selected="true">Evolución y diagrama H–R</button>
+    <button role="tab" id="tab-fusion" aria-controls="fusion" aria-selected="false" tabindex="-1">Fusión estelar</button>
+    <button role="tab" id="tab-measure" aria-controls="measure" aria-selected="false" tabindex="-1">Paralaje y radio estelar</button>
+  </nav>
+  <section id="evolution" role="tabpanel" aria-labelledby="tab-evolution">
+    <div class="panel controls">
+      <label class="mass-label" for="mass">Masa inicial <output id="mass-output" for="mass">1 M☉</output><input id="mass" type="range" min="0" max="1000" value="462"></label>
+      <label class="number-label" for="mass-number">Masa en M☉<input id="mass-number" type="number" min="0.05" max="40" step="0.01" value="1"></label>
+      <label for="preset">Caso de partida<select id="preset"><option value="">Masa personalizada</option><option value="0.06">Enana marrón · 0.06 M☉</option><option value="0.2">Enana roja · 0.2 M☉</option><option value="1" selected>Como el Sol · 1 M☉</option><option value="5">Masa intermedia · 5 M☉</option><option value="12">Masiva · 12 M☉</option><option value="30">Muy masiva · 30 M☉</option></select></label>
+      <label for="compare">Comparar con<select id="compare"><option value="">Sin comparar</option><option value="0.2">0.2 M☉</option><option value="1">1 M☉</option><option value="5">5 M☉</option><option value="12">12 M☉</option><option value="30">30 M☉</option></select></label>
+    </div>
+    <div class="workspace">
+      <section class="panel hr-panel" aria-labelledby="hr-title">
+        <div class="panel-head"><h2 id="hr-title">Diagrama de Hertzsprung–Russell</h2><div class="compact-buttons" aria-label="Zoom del diagrama"><button id="zoom-in" type="button" aria-label="Acercar">+</button><button id="zoom-out" type="button" aria-label="Alejar">−</button><button id="zoom-reset" type="button">Restablecer vista</button></div></div>
+        <canvas id="hr-chart" tabindex="0" aria-label="Diagrama H–R logarítmico interactivo" aria-describedby="hr-info hr-help"></canvas>
+        <div class="chart-options"><label><input id="radii" type="checkbox" checked> Radios constantes</label><label><input id="examples" type="checkbox"> Estrellas de referencia</label></div>
+        <p id="hr-info" class="chart-info">Temperatura decreciente hacia la derecha.</p>
+        <p id="hr-help" class="muted hint">Rueda para acercar, arrastra para desplazar. Con el teclado, usa +, − y las flechas.</p>
+      </section>
+      <section class="panel stage-panel" aria-labelledby="stage-title">
+        <div class="panel-head"><h2 id="stage-title">Formación estelar</h2><button id="inside" type="button" aria-pressed="false">Ver interior</button></div>
+        <div class="stellar-scene" id="stellar-scene" role="img" aria-label="Ilustración de una protoestrella en una nube de gas"></div>
+        <div class="stage-body">
+          <dl class="stats">
+            <div><dt>Temperatura superficial</dt><dd id="temp">—</dd></div>
+            <div><dt>Luminosidad</dt><dd id="lum">—</dd></div>
+            <div><dt>Radio</dt><dd id="radius">—</dd></div>
+          </dl>
+          <p id="stage-description"></p>
+          <div id="layers" hidden><div id="layer-buttons" aria-label="Capas del centro hacia fuera"></div><p id="layer-info"></p><small class="muted">Orden esquemático. Los tamaños de las capas no están a escala.</small></div>
+          <p id="outcome" class="outcome"></p>
+        </div>
+      </section>
+    </div>
+    <section class="panel timeline" aria-label="Secuencia de evolución">
+      <div class="timeline-top">
+        <div class="compact-buttons"><button id="play" class="primary" type="button">Reproducir</button><button id="previous" type="button">Anterior</button><button id="next" type="button">Siguiente</button></div>
+        <label for="time">Avance entre etapas<input id="time" type="range" min="0" max="1" value="0" step="0.001"></label>
+        <output id="age" for="time"></output>
+      </div>
+      <div id="stages" class="steps" aria-label="Etapas"></div>
+      <p class="muted hint">El reloj indica edades orientativas. La animación da espacio a cada etapa para que se pueda explicar en clase.</p>
+    </section>
+  </section>
+  <section id="fusion" role="tabpanel" aria-labelledby="tab-fusion" hidden>
+    <div class="workspace fusion-grid">
+      <article class="panel activity">
+        <h2>Cadena protón–protón</h2>
+        <p>En el Sol, la fusión del hidrógeno ocurre principalmente por esta vía. Avanza para ver qué entra y qué sale en cada reacción.</p>
+        <div id="fusion-steps" class="steps"></div>
+        <div class="reaction" id="reaction" aria-live="polite"></div>
+        <p id="reaction-note"></p>
+        <p class="muted">La detección de neutrinos solares aporta evidencia directa de la fusión en el núcleo.</p>
+      </article>
+      <article class="panel activity">
+        <h2>De la masa a la energía</h2>
+        <label for="fusion-count">Número de cadenas completas <output id="fusion-count-label" for="fusion-count"></output>
+          <input id="fusion-count" type="range" min="0" max="40" value="10" step="1">
+        </label>
+        <dl class="stats energy-results"><div><dt>Energía total</dt><dd id="fusion-energy"></dd></div><div><dt>Masa equivalente</dt><dd id="fusion-mass"></dd></div></dl>
+        <p data-tex="E = \Delta m\,c^2">E = Δm c²</p>
+        <p>Cada cadena libera aproximadamente 26.7 MeV. Parte de esa energía se la llevan los neutrinos.</p>
+        <details><summary>Otras vías de fusión</summary><p>En núcleos más calientes el ciclo CNO puede dominar la fusión del hidrógeno. Carbono, nitrógeno y oxígeno actúan como catalizadores. El proceso triple alfa permite formar carbono a partir de helio.</p></details>
+      </article>
+    </div>
+  </section>
+  <section id="measure" role="tabpanel" aria-labelledby="tab-measure" hidden>
+    <div class="workspace">
+      <article class="panel activity parallax-panel">
+        <h2>Paralaje estelar</h2>
+        <canvas id="parallax-chart" role="img" aria-label="Triangulación con la Tierra en dos posiciones de su órbita, el Sol y la estrella"></canvas>
+        <label for="orbit">Posición en la órbita <output id="orbit-label" for="orbit"></output><input id="orbit" type="range" min="0" max="12" value="0" step="0.1"></label>
+        <div class="compact-buttons"><button id="epoch-one" type="button">Primera observación</button><button id="epoch-two" type="button">Seis meses después</button></div>
+        <p id="shift"></p><p class="muted">Ángulos y distancias exagerados para ver el efecto. El paralaje es la mitad del desplazamiento entre las dos observaciones extremas.</p>
+      </article>
+      <article class="panel activity">
+        <h2>Mide la distancia, la luminosidad y el radio</h2>
+        <label for="measure-preset">Datos de partida<select id="measure-preset"><option value="near">Estrella cercana (tipo solar)</option><option value="giant">Gigante fría</option><option value="dwarf">Enana blanca caliente</option><option value="own">Medidas propias</option></select></label>
+        <div class="measure-inputs">
+          <label for="parallax">Paralaje p (″)<input id="parallax" type="number" min="0.00001" max="10" step="any" value="0.1"></label>
+          <label for="flux">Brillo aparente b (W/m²)<input id="flux" type="number" min="1e-18" max="1e-3" step="any" value="3.2e-10"></label>
+          <label for="wavelength">Pico del espectro (nm)<input id="wavelength" type="number" min="30" max="5000" step="any" value="502"></label>
+        </div>
+        <dl class="stats measures"><div><dt>Distancia</dt><dd id="distance"></dd></div><div><dt>Temperatura</dt><dd id="measured-temp"></dd></div><div><dt>Luminosidad</dt><dd id="measured-lum"></dd></div><div><dt>Radio</dt><dd id="measured-radius"></dd></div></dl>
+        <p id="measure-note"></p>
+        <p class="formula" data-tex="d_{\rm pc}=\frac{1}{p_{\rm arcsec}},\qquad L=4\pi d^2 b">d(pc) = 1/p, L = 4πd²b</p>
+        <p class="formula" data-tex="T=\frac{b_{\rm Wien}}{\lambda_{\max}},\qquad R=\sqrt{\frac{L}{4\pi\sigma T^4}}">T = b(Wien)/λmax, R = √(L/(4πσT⁴))</p>
+      </article>
+    </div>
+  </section>
+  <section class="theory" aria-labelledby="theory-title">
+    <h2 id="theory-title">Para trabajar en clase</h2>
+    <div class="theory-grid">
+      <article class="panel activity"><h3>Una estrella fría puede brillar más</h3><p>Una gigante roja se sitúa arriba y a la derecha porque tiene mucha superficie. Una enana blanca puede estar muy caliente y aun así emitir poca luz por su tamaño.</p><p class="formula" data-tex="\frac{L}{L_\odot}=\left(\frac{R}{R_\odot}\right)^2\left(\frac{T}{T_\odot}\right)^4">L/L☉ = (R/R☉)² (T/T☉)⁴</p><p>Activa los radios constantes y compara una gigante con una estrella de la secuencia principal a la misma temperatura.</p></article>
+      <article class="panel activity"><h3>La masa acelera el consumo de combustible</h3><p>En equilibrio hidrostático, el gradiente de presión compensa la gravedad. Una estrella más masiva suele tener un núcleo más caliente y transformar su combustible más deprisa. Compara 1 y 12 M☉ y apunta cuánto dura su secuencia principal.</p><p class="formula" data-tex="t_{\rm SP}\sim\frac{M}{L},\qquad L\propto M^{3.5}\quad\text{(aproximación local)}">t(SP) ∼ M/L, L ∝ M³·⁵ (aproximación local)</p></article>
+      <article class="panel activity"><h3>La masa del núcleo decide el remanente</h3><p>Una enana blanca se sostiene por la presión de degeneración de electrones, hasta un límite de unos 1.4 M☉. Una estrella de neutrones se sostiene por la física de la materia nuclear. Su masa máxima depende de esa materia y es del orden de 2–3 M☉. Estos límites se refieren al remanente, mientras que el selector de arriba indica la masa inicial.</p></article>
+    </div>
+    <details class="panel activity more-theory"><summary>Estrellas variables y origen de los elementos</summary>
+      <p>En la franja de inestabilidad del diagrama, algunas estrellas pulsan. En las cefeidas, el periodo de pulsación permite estimar su luminosidad intrínseca. Con el brillo aparente se puede inferir la distancia, incluso cuando el paralaje es demasiado pequeño para medirse con precisión.</p>
+      <p>La nucleosíntesis primordial produjo sobre todo hidrógeno y helio. Las estrellas transforman parte de esos núcleos en elementos más pesados y los devuelven al medio interestelar mediante vientos y explosiones. Algunos elementos más pesados que el hierro también se producen por captura de neutrones, por ejemplo en fusiones de estrellas de neutrones.</p>
+    </details>
+    <p class="muted sources">Modelo docente de estrellas aisladas, con trayectorias y edades orientativas. La composición, la rotación, los vientos y la presencia de una compañera también cambian el desenlace. Basado en Homer, Piętka y Heathcote, <cite>Physics Course Companion</cite>, 5.ª edición, Oxford (2023), E.5, pp. 678–697. <a href="https://science.nasa.gov/universe/stars/">Ciclo de vida estelar (NASA)</a> · <a href="https://www.esa.int/Science_Exploration/Space_Science/Gaia/How_does_Gaia_study_the_Milky_Way">Astrometría con Gaia (ESA)</a></p>
+  </section>
+</main>
+</body>
+</html>
