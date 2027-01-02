@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Lanza dados, reparte cartas y explora diez distribuciones de probabilidad comparando tus experimentos con la teoría.">
+  <meta name="theme-color" content="#123338">
+  <title>VikLaboratorio de probabilidad · VConce</title>
+  <link rel="icon" href="vconce.png" type="image/png">
+  <link rel="canonical" href="https://distribuciones.vconce.com/">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="content.js"></script>
+  <script defer src="plot.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="app.js"></script>
+<link rel="stylesheet" href="sugerencias.css">
+<script defer referrerpolicy="no-referrer" src="https://simulaciones.vconce.com/shared/estadisticas.js" data-title="VikLaboratorio de probabilidad · VConce" data-path="/"></script>
+</head>
+<body>
+  <a class="skip" href="#experimento">Saltar al experimento</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="https://www.vconce.com/" aria-label="Inicio de VConce"><img src="vconce.png" width="34" height="34" alt="VConce"><span>VConce</span></a><a class="vconce-suggestions" href="https://docs.google.com/forms/d/e/1FAIpQLSfc_37sXLS0Gs1n4gbuyYWUXV7bdKnVrztUn_QZqpYvwVcIVA/viewform?usp=pp_url&amp;entry.907903432=VikLaboratorio+de+probabilidad" target="_blank" rel="noopener noreferrer" aria-label="Sugerencias sobre VikLaboratorio de probabilidad (abre en otra pestaña)" title="Sugerencias"><img src="sobre-sugerencias.webp" alt="" width="196" height="97"></a>
+      <h1>VikLaboratorio de probabilidad</h1>
+      <a class="back" href="https://www.vconce.com/simulaciones/mat_secundariabach"><span aria-hidden="true">↗</span> Todas las simulaciones</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav class="picker" aria-label="Distribuciones">
+      <div class="family"><h2>Discretas</h2><div id="discrete-list" class="modes"></div></div>
+      <div class="family"><h2>Continuas</h2><div id="continuous-list" class="modes"></div></div>
+    </nav>
+    <section id="experimento" class="workspace" aria-label="Experimento y resultados">
+      <div class="station card">
+        <div class="station-head">
+          <div id="kind" class="kicker"></div>
+          <h2 id="experiment-name"></h2>
+          <label for="example" class="sr">Ejemplo</label>
+          <label for="dice-operation" class="sr">Operación con los dados</label>
+          <select id="dice-operation" hidden>
+            <option value="sum">Sumar puntuaciones</option><option value="subtract">Restar puntuaciones</option>
+            <option value="max">Elegir la mayor</option><option value="multiply">Multiplicar puntuaciones</option>
+            <option value="quotient">Dividir y obtener el cociente entero</option><option value="remainder">Dividir y obtener el resto</option>
+          </select>
+          <select id="example"></select>
+        </div>
+        <div class="stage">
+          <div id="dice-picker" class="dice-picker" aria-label="Tipo de dado" hidden></div>
+          <canvas id="scene" role="img" aria-label="Ilustración del experimento"></canvas>
+          <div class="last" id="last" aria-live="off"></div>
+        </div>
+        <form class="controls" id="controls" aria-label="Parámetros del experimento">
+          <div class="actions">
+            <button class="primary" type="button" id="run" aria-pressed="false"><span aria-hidden="true">▶</span> Simular</button>
+            <button class="plain" type="button" id="one" aria-label="Añadir cien repeticiones">+100</button>
+            <button class="plain" type="button" id="many" aria-label="Añadir un millón de repeticiones">+10<sup>6</sup></button>
+            <button class="plain icon-button" type="button" id="reset" aria-label="Reiniciar la muestra" title="Reiniciar la muestra">↺</button>
+          </div>
+          <div id="parameters"></div>
+          <label class="slider" id="answers-field" for="answers" hidden><span>Respuestas por pregunta <output id="answers-value">4</output></span><input type="range" id="answers" min="2" max="10" step="1" value="4"></label>
+          <label class="slider" for="speed">
+            <span>Velocidad <output id="speed-value" for="speed"></output></span>
+            <input type="range" id="speed" min="1" max="120" value="12">
+          </label>
+          <p id="parameter-note" class="parameter-note">Cambiar parámetros inicia una muestra nueva.</p>
+        </form>
+      </div>
+      <div class="results card">
+        <div class="result-head">
+          <div>
+            <h2 id="variable"></h2>
+            <p><span id="count">0</span> <span id="count-label">repeticiones</span><span id="engine-status" role="status"></span></p>
+          </div>
+          <label class="probability-format">Probabilidad<select id="probability-format"><option value="percent">Porcentaje</option><option value="unit">Sobre 1</option></select></label>
+          <label class="check"><input id="overlay" type="checkbox" checked> Mostrar teoría</label>
+        </div>
+        <div class="plot-header">
+          <div class="segmented" aria-label="Tipo de gráfica">
+            <button type="button" id="mass-view" aria-pressed="true">Probabilidad</button>
+            <button type="button" id="cdf-view" aria-pressed="false">Acumulada</button>
+          </div>
+          <div class="zoom" aria-label="Controles de zoom">
+            <button type="button" id="zoom-out" title="Alejar" aria-label="Alejar">−</button>
+            <button type="button" id="zoom-in" title="Acercar" aria-label="Acercar">+</button>
+            <button type="button" id="zoom-reset" title="Volver a la escala inicial" aria-label="Volver a la escala inicial">↔</button>
+          </div>
+        </div>
+        <div class="plot-and-stats"><div class="plot-box"><canvas id="plot" role="img" aria-label="Comparación gráfica entre la muestra y la distribución"></canvas><div id="hover" class="tooltip" hidden></div></div>
+        <div class="stats" id="stats" aria-label="Estadísticos"></div></div>
+        <p id="plot-note" class="plot-note"></p>
+      </div>
+    </section>
+    <section class="lower" aria-label="Probabilidad y teoría">
+      <article class="card event">
+        <h2>Calcula una probabilidad</h2>
+        <div class="event-form">
+          <label class="sr" for="event-mode">Suceso</label>
+          <select id="event-mode">
+            <option value="le">X ≤ a</option>
+            <option value="gt">X &gt; a</option>
+            <option value="between">a ≤ X ≤ b</option>
+            <option value="eq">X = a</option>
+          </select>
+          <label for="event-a">a <input type="number" id="event-a" inputmode="decimal"></label>
+          <label for="event-b" id="event-b-label" hidden>b <input type="number" id="event-b" inputmode="decimal"></label>
+        </div>
+        <div class="thresholds">
+          <input type="range" id="range-a" aria-label="Umbral a">
+          <input type="range" id="range-b" aria-label="Umbral b" hidden>
+        </div>
+        <div class="event-result"><span>Experimento <strong id="event-empirical">—</strong></span><span>Teoría <strong id="event-theory"></strong></span></div>
+        <p id="event-note" class="muted"></p>
+      </article>
+      <article class="card theory">
+        <h2>El modelo matemático</h2>
+        <p id="description"></p>
+        <div class="formula-row"><span id="formula-label"></span><div id="formula-mass" class="formula-math"></div></div>
+        <div class="formula-row"><span>Función de distribución</span><div id="formula-cdf" class="formula-math"></div></div>
+        <div class="formula-row"><span>Media, varianza y desviación</span><div id="formula-moments" class="formula-math"></div></div>
+        <p id="formula-note" class="muted"></p>
+        <p class="challenge" id="challenge"></p>
+      </article>
+    </section>
+    <article class="card problem"><h2>Un problema para esta distribución</h2><p id="problem-text"></p></article>
+    <footer><span>Víctor Concejero Sanz</span><button class="link-button" type="button" id="csv">Descargar muestra (CSV)</button></footer>
+  </main>
+</body>
+</html>
